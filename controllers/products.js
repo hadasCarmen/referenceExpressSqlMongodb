@@ -2,7 +2,7 @@ import * as ProductService from '../services/product.service.js';
 
 export const createProduct = async (req, res) => {
   try {
-    const product = await ProductService.createProduct(req.body);
+    const product = await ProductService.createProduct(req.mongoDbConn, req.body);
     // Convert _id to string id for response consistency
     const response = { ...product, id: product._id.toString() }; 
     res.status(201).json(response);
@@ -17,7 +17,7 @@ export const createProduct = async (req, res) => {
 
 export const getProducts = async (req, res) => {
   try {
-    const products = await ProductService.getAllProducts(req.query.category);
+    const products = await ProductService.getAllProducts(req.mongoDbConn, req.query.category);
     res.json(products);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -26,7 +26,7 @@ export const getProducts = async (req, res) => {
 
 export const getProduct = async (req, res) => {
   try {
-    const product = await ProductService.getProductById(req.params.id);
+    const product = await ProductService.getProductById(req.mongoDbConn, req.params.id);
     res.json(product);
   } catch (error) {
     if (error.message === 'Invalid product ID format') {
@@ -41,7 +41,7 @@ export const getProduct = async (req, res) => {
 
 export const updateProduct = async (req, res) => {
   try {
-    const product = await ProductService.updateProduct(req.params.id, req.body);
+    const product = await ProductService.updateProduct(req.mongoDbConn, req.params.id, req.body);
     res.json(product);
   } catch (error) {
     if (error.message === 'Invalid product ID format') {
@@ -59,7 +59,7 @@ export const updateProduct = async (req, res) => {
 
 export const deleteProduct = async (req, res) => {
   try {
-    await ProductService.deleteProduct(req.params.id);
+    await ProductService.deleteProduct(req.mongoDbConn, req.params.id);
     res.json({ message: 'Product deleted successfully' });
   } catch (error) {
     if (error.message === 'Invalid product ID format') {

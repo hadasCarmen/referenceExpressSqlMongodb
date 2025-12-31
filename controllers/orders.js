@@ -2,7 +2,8 @@ import * as OrderService from '../services/order.service.js';
 
 export const createOrder = async (req, res) => {
   try {
-    const order = await OrderService.createOrder(req.body);
+    const { mysqlConn, mongoDbConn } = req;
+    const order = await OrderService.createOrder(mysqlConn, mongoDbConn, req.body);
     res.status(201).json(order);
   } catch (error) {
     // Check for specific service errors to return the correct 404 HTTP status code
@@ -15,7 +16,8 @@ export const createOrder = async (req, res) => {
 
 export const getOrders = async (req, res) => {
   try {
-    const orders = await OrderService.getAllOrders(req.query.productId);
+    const { mysqlConn } = req;
+    const orders = await OrderService.getAllOrders(mysqlConn, req.query.productId);
     res.json(orders);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -24,7 +26,8 @@ export const getOrders = async (req, res) => {
 
 export const getOrder = async (req, res) => {
   try {
-    const order = await OrderService.getOrderById(req.params.id);
+    const { mysqlConn } = req;
+    const order = await OrderService.getOrderById(mysqlConn, req.params.id);
     res.json(order);
   } catch (error) {
     // Map 'Order not found' service error to 404 Not Found response
@@ -37,7 +40,8 @@ export const getOrder = async (req, res) => {
 
 export const updateOrder = async (req, res) => {
   try {
-    const order = await OrderService.updateOrder(req.params.id, req.body);
+    const { mysqlConn, mongoDbConn } = req;
+    const order = await OrderService.updateOrder(mysqlConn, mongoDbConn, req.params.id, req.body);
     res.json(order);
   } catch (error) {
     // Handle both Order not found and Product not found errors with 404
@@ -50,7 +54,8 @@ export const updateOrder = async (req, res) => {
 
 export const deleteOrder = async (req, res) => {
   try {
-    await OrderService.deleteOrder(req.params.id);
+    const { mysqlConn, mongoDbConn } = req;
+    await OrderService.deleteOrder(mysqlConn, mongoDbConn, req.params.id);
     res.json({ message: 'Order deleted successfully' });
   } catch (error) {
     // Map 'Order not found' service error to 404 Not Found response

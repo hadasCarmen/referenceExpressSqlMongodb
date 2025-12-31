@@ -1,8 +1,6 @@
 import { ObjectId } from 'mongodb';
-import { getMongoDbConnection } from '../utils/mongodb.js';
 
-export const createProduct = async (productData) => {
-  const db = getMongoDbConnection();
+export const createProduct = async (db, productData) => {
   const product = {
     ...productData,
     stock: productData.stock || 0,
@@ -23,18 +21,16 @@ export const createProduct = async (productData) => {
   }
 };
 
-export const getAllProducts = async (category) => {
-  const db = getMongoDbConnection();
+export const getAllProducts = async (db, category) => {
   const query = category ? { category } : {};
   return await db.collection('products').find(query).toArray();
 };
 
-export const getProductById = async (id) => {
+export const getProductById = async (db, id) => {
   if (!ObjectId.isValid(id)) {
     throw new Error('Invalid product ID format');
   }
   
-  const db = getMongoDbConnection();
   const product = await db.collection('products').findOne({ _id: new ObjectId(id) });
   
   if (!product) {
@@ -44,12 +40,11 @@ export const getProductById = async (id) => {
   return product;
 };
 
-export const updateProduct = async (id, updates) => {
+export const updateProduct = async (db, id, updates) => {
   if (!ObjectId.isValid(id)) {
     throw new Error('Invalid product ID format');
   }
 
-  const db = getMongoDbConnection();
   const updateData = {
     ...updates,
     updatedAt: new Date()
@@ -77,12 +72,11 @@ export const updateProduct = async (id, updates) => {
   }
 };
 
-export const deleteProduct = async (id) => {
+export const deleteProduct = async (db, id) => {
   if (!ObjectId.isValid(id)) {
     throw new Error('Invalid product ID format');
   }
 
-  const db = getMongoDbConnection();
   const result = await db.collection('products').deleteOne({ _id: new ObjectId(id) });
 
   if (result.deletedCount === 0) {

@@ -1,19 +1,14 @@
-import { getMysqlConnection } from '../utils/mysql.js';
-import { getMongoDbConnection } from '../utils/mongodb.js';
 import { ObjectId } from 'mongodb';
 
 // Helper to validate ObjectId string
 const isValidObjectId = (id) => ObjectId.isValid(id);
 
-export const createOrder = async (orderData) => {
+export const createOrder = async (mysqlConn, mongoDb, orderData) => {
   const { productId, quantity, customerName } = orderData;
   
   if (!isValidObjectId(productId)) {
     throw new Error('Invalid product ID');
   }
-
-  const mongoDb = getMongoDbConnection();
-  const mysqlConn = getMysqlConnection();
 
   // 1. Check if product exists in MongoDB to ensure valid product reference
   const product = await mongoDb.collection('products').findOne({ _id: new ObjectId(productId) });
@@ -50,8 +45,7 @@ export const createOrder = async (orderData) => {
   };
 };
 
-export const getAllOrders = async (productId) => {
-  const mysqlConn = getMysqlConnection();
+export const getAllOrders = async (mysqlConn, productId) => {
   let query = 'SELECT * FROM orders';
   let params = [];
 
@@ -64,8 +58,7 @@ export const getAllOrders = async (productId) => {
   return rows;
 };
 
-export const getOrderById = async (id) => {
-  const mysqlConn = getMysqlConnection();
+export const getOrderById = async (mysqlConn, id) => {
   const [rows] = await mysqlConn.execute('SELECT * FROM orders WHERE id = ?', [id]);
   
   if (rows.length === 0) {
@@ -75,11 +68,9 @@ export const getOrderById = async (id) => {
   return rows[0];
 };
 
-export const updateOrder = async (id, updates) => {
-  const mysqlConn = getMysqlConnection();
-  
+export const updateOrder = async (mysqlConn, mongoDb, id, updates) => {
   // Get existing order first to know old productId/quantity
-  const oldOrder = await getOrderById(id);
+  const oldOrder = await getOrderById(mysqlConn, id);
   
   // Updates
   let { quantity, customerName, productId } = updates;
@@ -89,7 +80,6 @@ export const updateOrder = async (id, updates) => {
 
   // If quantity or product changed, recalculate price
   if (quantity !== undefined || productId) {
-    const mongoDb = getMongoDbConnection();
     const product = await mongoDb.collection('products').findOne({ _id: new ObjectId(newProductId) });
     
     if (!product) {
@@ -107,7 +97,6 @@ export const updateOrder = async (id, updates) => {
 
   // Handle Product ID change counter updates (Bonus)
   if (productId && productId !== oldOrder.productId) {
-     const mongoDb = getMongoDbConnection();
      // Decrement old
      await mongoDb.collection('products').updateOne(
        { _id: new ObjectId(oldOrder.productId) },
@@ -120,14 +109,11 @@ export const updateOrder = async (id, updates) => {
      );
   }
 
-  return await getOrderById(id);
+  return await getOrderById(mysqlConn, id);
 };
 
-export const deleteOrder = async (id) => {
-  const mysqlConn = getMysqlConnection();
-  const mongoDb = getMongoDbConnection();
-
-  const order = await getOrderById(id); // Will throw if not found
+export const deleteOrder = async (mysqlConn, mongoDb, id) => {
+  const order = await getOrderById(mysqlConn, id); // Will throw if not found
   
   await mysqlConn.execute('DELETE FROM orders WHERE id = ?', [id]);
   
